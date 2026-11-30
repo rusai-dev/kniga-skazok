@@ -267,7 +267,33 @@ async function capture(browser,site,output,width,height,galleryReference=null,ga
     }
     await click('ownReadBack');await click('home');
     for(const [id,name] of [['readingEntry','reading'],['homeMath','math'],['homeLogic','logic'],['childWorld','world']]){
-      await openFromHome(id);await take(name);await page.goto(site);
+      await openFromHome(id);
+      if(name==='math'||name==='logic'){
+        // The illustration atlas is a CSS background, not a document.images entry.
+        // Capture the fully loaded learning menu in both packages; never mask it
+        // or increase the pixel threshold if loading fails.
+        await page.locator('#modal .fairy-art').first().waitFor({state:'visible'});
+        const artwork=await page.evaluate(async()=>{
+          const cards=[...document.querySelectorAll('#modal .fairy-art')];
+          if(!cards.length)throw Error('Learning illustrations missing');
+          const backgrounds=cards.map(card=>getComputedStyle(card).backgroundImage);
+          if(backgrounds.some(value=>!value.includes('learning-sprite-1536.webp')))throw Error('Learning illustration atlas missing');
+          const head=document.querySelector('#modal .dialog-head');
+          const styles=[...backgrounds,getComputedStyle(head,'::after').backgroundImage];
+          const urls=[...new Set(styles.flatMap(value=>[...value.matchAll(/url\(["']?([^)"']+)["']?\)/g)].map(m=>m[1])))];
+          for(const url of urls){
+            const image=new Image();image.src=new URL(url,document.baseURI).href;
+            let timer;
+            try{await Promise.race([image.decode(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Learning art failed to decode: '+url)),5000)})]);}
+            finally{clearTimeout(timer)}
+            if(!image.naturalWidth||!image.naturalHeight)throw Error('Empty learning artwork: '+url);
+          }
+          await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+          return {cards:cards.length,resources:urls.length};
+        });
+        console.log('Проверена загрузка учебных иллюстраций',name,JSON.stringify(artwork));
+      }
+      await take(name);await page.goto(site);
     }
     await click('homeNewStory');
     await page.locator('#storyBody').fill(paragraph);
