@@ -1022,6 +1022,14 @@ const server=http.createServer((req,res)=>{
   assert.ok(controls.every(e=>Math.abs(e.x-controls[0].x)<=2),'single column author buttons');
   const iconStyles=await page.locator('#drawStory,#writerGallery,#pictureStory,#previewStory,#writerChapterQuick,#quickIdea').evaluateAll(nodes=>nodes.map(e=>{const s=getComputedStyle(e,'::before');return {image:s.maskImage||s.webkitMaskImage,width:parseFloat(s.width),height:parseFloat(s.height),label:e.textContent.trim()}}));
   assert.ok(iconStyles.every(s=>s.image.includes('data:image/svg+xml')&&s.width>=18&&s.height>=18&&s.label),'original tool icons supplement readable labels');
+  const decodedIcons=await page.locator('#drawStory,#writerGallery,#pictureStory,#previewStory,#writerChapterQuick,#quickIdea').evaluateAll(async nodes=>Promise.all(nodes.map(async e=>{
+    const s=getComputedStyle(e,'::before'),value=s.maskImage||s.webkitMaskImage;
+    if(!value.startsWith('url('))return false;
+    const url=value.slice(4,-1).replace(/^["']|["']$/g,'');
+    const img=new Image();img.src=url;
+    try{await img.decode();return img.naturalWidth>0&&img.naturalHeight>0}catch{return false}
+  })));
+  assert.ok(decodedIcons.every(Boolean),'all six SVG masks decode, not just computed style');
   if(viewport.width>=700&&viewport.width<=899&&viewport.height>=900&&viewport.height>viewport.width){
     assert.ok(p.width>=viewport.width*.60&&p.height>=viewport.height*.50,'larger portrait paper, without losing the tools');
   }
