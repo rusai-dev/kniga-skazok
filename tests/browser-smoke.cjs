@@ -995,11 +995,17 @@ const server=http.createServer((req,res)=>{
  assert.ok(await page.evaluate(()=>document.getElementById('storyBody').compareDocumentPosition(document.getElementById('storyTheme'))&Node.DOCUMENT_POSITION_FOLLOWING),'writing before settings');
 
  const original=await page.locator('#storyBody').inputValue(),originalLibrary=await page.evaluate(()=>localStorage.getItem(KEY));
- assert.ok(await page.locator('.writer-artbar #quickIdea').count(),'ideas next to art tools');
- await page.locator('#writerChapterQuick').click();assert.equal(await page.locator('#storyChapters').evaluate(e=>e.open),true);
- await page.locator('#writerChapterBack').click();assert.equal(await page.evaluate(()=>document.activeElement.id),'storyBody');assert.equal(await page.locator('#storyBody').inputValue(),original);assert.equal(await page.evaluate(()=>localStorage.getItem(KEY)),originalLibrary,'chapter navigation does not write');
- await page.evaluate(()=>{$('storyChapters').open=false;$('writerExtras').open=false;$('storyBody').blur()});
- if(viewport.width>=700&&viewport.height>=680){const p=await page.locator('#storyBody').boundingBox(),a=await page.locator('.writer-artbar').boundingBox();assert.ok(a.x>=p.x+p.width-2,'author tools beside paper on tablet');}
+ if(await page.evaluate(()=>matchMedia('(min-width:700px) and (min-height:680px)').matches)){
+  assert.ok(await page.locator('.writer-artbar #quickIdea').count(),'ideas next to art tools');
+  const sel=await page.locator('#storyBody').evaluate(e=>[e.selectionStart,e.selectionEnd,e.selectionDirection]);
+  await page.locator('#writerChapterQuick').click();assert.equal(await page.locator('#storyChapters').evaluate(e=>e.open),true);
+  await page.locator('#writerChapterBack').click();assert.equal(await page.evaluate(()=>document.activeElement.id),'storyBody');assert.equal(await page.locator('#storyBody').inputValue(),original);assert.deepEqual(await page.locator('#storyBody').evaluate(e=>[e.selectionStart,e.selectionEnd,e.selectionDirection]),sel);assert.equal(await page.evaluate(()=>localStorage.getItem(KEY)),originalLibrary,'chapter navigation does not write');
+  await page.evaluate(()=>{$('storyChapters').open=false;$('writerExtras').open=false;$('storyBody').blur()});
+  const p=await page.locator('#storyBody').boundingBox(),a=await page.locator('.writer-artbar').boundingBox();assert.ok(a.x>=p.x+p.width-2,'author tools beside paper on tablet');
+ }else{
+  assert.ok(await page.locator('#storyForm > .quick-idea').count(),'compact layout retains original idea placement');
+  assert.equal(await page.locator('#writerChapterQuick').isVisible(),false);
+ }
 
  assert.equal(await page.locator('#quickIdea').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(240, 233, 250)');assert.equal(await page.locator('#quickIdea').evaluate(e=>getComputedStyle(e).color),'rgb(90, 50, 138)');assert.equal(await page.locator('#quickIdeaCard').isVisible(),false);await page.locator('#quickIdea').click();assert.ok(await page.locator('#quickIdeaCard').isVisible());const firstIdea=await page.locator('#quickIdeaText').textContent();await page.locator('#quickIdea').click();assert.notEqual(await page.locator('#quickIdeaText').textContent(),firstIdea);const seenIdeas=new Set([firstIdea,await page.locator('#quickIdeaText').textContent()]);const ideaCycle=original.trim()?20:8;for(let i=2;i<ideaCycle;i++){await page.locator('#quickIdea').click();seenIdeas.add(await page.locator('#quickIdeaText').textContent())}assert.equal(seenIdeas.size,ideaCycle);await page.locator('#quickIdea').click();assert.equal(await page.locator('#quickIdeaText').textContent(),firstIdea);await page.locator('#quickIdeaClose').click();assert.equal(await page.locator('#quickIdeaCard').isVisible(),false);assert.equal(await page.locator('#quickIdea').getAttribute('aria-expanded'),'false');assert.equal(await page.evaluate(()=>document.activeElement.id),'quickIdea','idea dismissal returns focus without forcing keyboard');assert.equal(await page.locator('#storyBody').inputValue(),original);assert.equal(await page.evaluate(()=>localStorage.getItem(KEY)),originalLibrary,'quick ideas never modify drafts');
  await page.locator('#previewStory').click();assert.ok(await page.locator('#bookPreview').isVisible());await page.locator('#previewStory').click();assert.equal(await page.locator('#bookPreview').isVisible(),false);
