@@ -379,7 +379,7 @@ async function main() {
     await updated.reload();
     assert.deepEqual(contents(draft(await snapshot(updated))),contents(edited));
     console.log('PASS exact deployed '+oldVersion+' -> '+newVersion+': waiting editor, offline reopen, byte-exact legacy PNG/JPEG, continuation, text and progress preserved');
-    if(['1.5.208/1.5.209','1.5.209/1.5.210'].includes(oldVersion+'/'+newVersion)){
+    if(['1.5.208/1.5.209','1.5.209/1.5.210','1.5.210/1.5.211'].includes(oldVersion+'/'+newVersion)){
       mark('verified '+newVersion+' -> '+oldVersion+' rollback with edited child-work fixture');
       await context.setOffline(false);
       const requestStart=requests.length;

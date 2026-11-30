@@ -3,7 +3,7 @@ const {chromium,webkit} = require('playwright');
 const path = require('node:path');
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
-const {visualLimit} = require('../tools/release-guard.cjs');
+const {visualLimit,validateProof} = require('../tools/release-guard.cjs');
 const [url,destination] = process.argv.slice(2);
 const engine = process.env.BROWSER === 'webkit' ? webkit : chromium;
 const viewports = {
@@ -103,7 +103,7 @@ async function capture(browser,site,output,width,height,galleryReference=null,ga
       return {width:innerWidth,scroll:document.documentElement.scrollWidth,galleryScroll,galleryMax,release:APP_RELEASE,writerFirstView};
     },{editorTop,galleryView,galleryReference});
     assert.ok(geometry.scroll<=geometry.width+1, 'Horizontal page overflow at '+name);
-    if(geometry.writerFirstView){record.writerFirstView=geometry.writerFirstView;console.log('AUTHOR FIRST VIEW',width,height,JSON.stringify(geometry.writerFirstView));}
+    if(geometry.writerFirstView){record.writerFirstView=geometry.writerFirstView;console.log('AUTHOR FIRST VIEW',width,height,JSON.stringify(geometry.writerFirstView));assert.ok(geometry.writerFirstView.every(c=>c.visible),'All primary author actions must be visible in the first tablet frame');}
 
     if(galleryView&&galleryReference){
       // Only a physically unreachable old offset may be clamped for this
@@ -316,6 +316,13 @@ async function waitForSite(site) {
 
 (async()=>{
   await Promise.all([url,baseline].filter(Boolean).map(waitForSite));
+  // Package proofs identify the reviewed runtime independently of the test commit.
+  let review;
+  if(baseline){
+    const readProof=async site=>{const r=await fetch(new URL('release-proof.json',site),{signal:AbortSignal.timeout(5000)});assert.ok(r.ok,'Missing exact visual package proof');return validateProof(await r.json());};
+    const [stable,candidate]=await Promise.all([readProof(baseline),readProof(url)]);
+    review={stable,candidate};
+  }
   const browser=await engine.launch();
   const failures=[];
   try {
@@ -326,7 +333,7 @@ async function waitForSite(site) {
       const metrics=await compare(browser,before,after);
       fs.writeFileSync(path.join(after.dir,'differences.json'),JSON.stringify(metrics,null,2)+'\n');
       for(const [name,{percent}] of Object.entries(metrics)){
-        const threshold=visualLimit(before.release,after.release,name,w,h);
+        const threshold=visualLimit(before.release,after.release,name,w,h,review);
         if(percent>threshold)failures.push(w+'×'+h+' '+name+' '+percent.toFixed(3)+'% > '+threshold+'%');
       }
     }

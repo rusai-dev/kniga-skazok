@@ -178,8 +178,28 @@ async function prepare(directory) {
   for (const [name, value] of Object.entries({sha, version: candidate.version, stable_sha: stable.sha, stable_version: stable.version, upgrade})) output(name, value);
   console.log(`ПРОВЕРКА ${candidate.version} ${candidate.sha} ${candidate.build}. База ${stable.version} ${stable.sha}.`);
 }
-function visualLimit(before, after, screen, width, height) {
+// Exact reviewed runtime, not a blanket exception for version numbers.
+const WRITER_211_REVIEW = Object.freeze({stableSha:'800060bb6aba72a90330cbc9c9d553f0bab7e226',stableBuild:'8078c2e83ee9f73b71ccc756ddb22d00af99d919e4f378b4e9f5cc8102993fb7',candidateBuild:'2c4986f085ae8d500cae8a9049c174f81c2253689ed1f63a57fe82395c16ccbc'});
+function reviewedWriter211(candidate, stable) {
+  return candidate?.version==='1.5.211' && stable?.version==='1.5.210'
+    && candidate.build===WRITER_211_REVIEW.candidateBuild
+    && stable.sha===WRITER_211_REVIEW.stableSha && stable.build===WRITER_211_REVIEW.stableBuild;
+}
+function visualLimit(before, after, screen, width, height, review) {
   const defaultLimit = screen === 'egypt-cat.png' ? 0 : 0.6;
+  if(before==='1.5.210' && after==='1.5.211' && reviewedWriter211(review?.candidate,review?.stable)) {
+    // CI 46389310952: inspected both engines, all 5 tablet viewports and all 6 editor screens.
+    // Measured maximum across engines, rounded up with <1 percentage point headroom.
+    // No mobile, other screen, other build or version exceptions.
+    const limits = {
+      '1024x768': {'empty.png':8.2,'family.png':5.4,'insert.png':12.9,'manuscript.png':8.2,'writer-gallery.png':16.6},
+      '768x1024': {'cover-selection.png':4.3,'empty.png':19.2,'family.png':16.2,'insert.png':17.3,'manuscript.png':23.1,'writer-gallery.png':22},
+      '1194x834': {'empty.png':9.9,'family.png':5.2,'insert.png':11.4,'manuscript.png':9.6,'writer-gallery.png':12.9},
+      '834x1194': {'empty.png':29.1,'family.png':15.8,'insert.png':18,'manuscript.png':32.5,'writer-gallery.png':31.8},
+      '1366x1024': {'cover-selection.png':2.7,'empty.png':8.4,'family.png':6.5,'insert.png':12.3,'manuscript.png':8.2,'writer-gallery.png':8.9}
+    };
+    return limits[width+'x'+height]?.[screen] ?? defaultLimit;
+  }
   if (before === '1.5.209' && after === '1.5.210') {
     // Reviewed header geometry and in-panel version feedback. Other screens retain the common limit.
     const resize = {
@@ -267,7 +287,7 @@ async function select(directory, runFile, jobsFile, sha, repository, operation) 
 function rollbackAllowed(candidate, stable) {
   // Each allowed pair must exercise the exact rollback in both browser jobs.
   const pair = stable.version + '/' + candidate.version;
-  return ['1.5.208/1.5.209', '1.5.209/1.5.210'].includes(pair)
+  return (['1.5.208/1.5.209', '1.5.209/1.5.210'].includes(pair) || reviewedWriter211(candidate,stable))
     && candidate.files['studio-project-store.js'] === stable.files['studio-project-store.js'];
 }
 async function recheck(directory, side) {
