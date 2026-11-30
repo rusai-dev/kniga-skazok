@@ -93,7 +93,7 @@ async function capture(browser,site,output,width,height,galleryReference=null,ga
       }
       const galleryMax=galleryView?galleryScrollers().map(node=>node?[Math.max(0,node.scrollWidth-node.clientWidth),Math.max(0,node.scrollHeight-node.clientHeight)]:null):null;
       let writerFirstView=null;
-      if(editorTop&&APP_RELEASE==='1.5.211'&&matchMedia('(min-width:700px) and (min-height:680px)').matches){
+      if(editorTop&&['1.5.211','1.5.212'].includes(APP_RELEASE)&&matchMedia('(min-width:700px) and (min-height:680px)').matches){
         const pane=document.getElementById('modal').getBoundingClientRect(),head=document.querySelector('#modal .dialog-head').getBoundingClientRect();
         writerFirstView=['draftStatus','writerFocus','drawStory','writerGallery','quickIdea'].map(id=>{
           const e=document.getElementById(id),r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
@@ -109,8 +109,9 @@ async function capture(browser,site,output,width,height,galleryReference=null,ga
       // Only a physically unreachable old offset may be clamped for this
       // deliberate tablet layout change. Keep raw screenshots and pixel gates.
       let expected=galleryReference;
-      if(galleryBaseRelease==='1.5.210'&&geometry.release==='1.5.211'&&width>=700&&height>=680){
+      if(galleryBaseRelease==='1.5.210'&&['1.5.211','1.5.212'].includes(geometry.release)&&width>=700&&height>=680){
         expected=galleryReference.map((p,i)=>p&&geometry.galleryMax[i]?p.map((v,j)=>Math.min(v,geometry.galleryMax[i][j])):p);
+        console.log('Геометрия прокрутки галереи',JSON.stringify({base:galleryReference,maximum:geometry.galleryMax,expected,actual:geometry.galleryScroll}));
       }
       assert.deepEqual(geometry.galleryScroll,expected,'Gallery captures must use identical or physically clamped scroll offsets');
       record.galleryReference=galleryReference;
@@ -238,6 +239,24 @@ async function capture(browser,site,output,width,height,galleryReference=null,ga
     const returnStart=Date.now();await click('drawingSave');await page.locator('#storyBody').waitFor();
     record.canvasReturnMs=Date.now()-returnStart;
     await page.locator('#imageTray').scrollIntoViewIfNeeded();await take('insert');
+    // Exercise the new author-only action on a separate full-resolution frame.
+    // The old release is captured in the equivalent preview, without the button.
+    await page.locator('[data-show-pic="0"]').click();
+    const figure=page.locator('#bookPreview .story-picture').first();
+    await figure.waitFor({state:'visible'});
+    const resume=figure.locator('[data-resume-picture]');
+    if(await page.evaluate(()=>APP_RELEASE==='1.5.212')){
+      assert.equal(await resume.count(),1,'one author continuation control for the picture');
+      await resume.scrollIntoViewIfNeeded();
+      const bounds=await resume.boundingBox();
+      assert.ok(bounds&&bounds.height>=44&&bounds.width>=44,'continuation target size');
+      assert.ok(await resume.evaluate(e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.top>=0&&r.bottom<=innerHeight+1&&r.left>=0&&r.right<=innerWidth+1&&hit&&e.contains(hit)}),'continuation action is visible and tappable');
+    }else{
+      assert.equal(await resume.count(),0,'old preview contains no new control');
+      await figure.scrollIntoViewIfNeeded();
+    }
+    await take('preview-picture');
+    await click('previewContinue');
     await click('publishFamily');await take('family');await click('cancelFamilyPublish');
     await click('publishStory');
     const card=page.locator('.own-book').filter({hasText:'Атлас серебряной реки'}).first();
