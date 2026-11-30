@@ -1002,6 +1002,11 @@ const server=http.createServer((req,res)=>{
   await page.locator('#writerChapterBack').click();assert.equal(await page.evaluate(()=>document.activeElement.id),'storyBody');assert.equal(await page.locator('#storyBody').inputValue(),original);assert.deepEqual(await page.locator('#storyBody').evaluate(e=>[e.selectionStart,e.selectionEnd,e.selectionDirection]),sel);assert.equal(await page.evaluate(()=>localStorage.getItem(KEY)),originalLibrary,'chapter navigation does not write');
   await page.evaluate(()=>{$('storyChapters').open=false;$('writerExtras').open=false;$('storyBody').blur()});
   const p=await page.locator('#storyBody').boundingBox(),a=await page.locator('.writer-artbar').boundingBox();assert.ok(a.x>=p.x+p.width-2,'author tools beside paper on tablet');
+  assert.ok(p.width>=viewport.width*.48&&p.height>=240,'usable writing paper');
+  const controls=await page.locator('#drawStory,#writerGallery,#pictureStory,#previewStory,#writerChapterQuick,#quickIdea').evaluateAll(nodes=>nodes.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,w:r.width,h:r.height,font:parseFloat(getComputedStyle(e).fontSize),fits:e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1}}));
+  assert.equal(controls.length,6);
+  assert.ok(controls.every(e=>e.w>=44&&e.h>=44&&e.font>=16&&e.fits),'large readable author buttons');
+  assert.ok(controls.every(e=>Math.abs(e.x-controls[0].x)<=2),'single column author buttons');
  }else{
   assert.ok(await page.locator('#storyForm > .quick-idea').count(),'compact layout retains original idea placement');
   assert.equal(await page.locator('#writerChapterQuick').isVisible(),false);

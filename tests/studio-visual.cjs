@@ -15,7 +15,7 @@ assert.ok(!group || Object.hasOwn(viewports,group),'Unknown visual group');
 const sizes = group ? viewports[group] : Object.values(viewports).flat();
 const baseline = process.env.VISUAL_BASELINE_URL;
 
-async function capture(browser,site,output,width,height,galleryReference=null) {
+async function capture(browser,site,output,width,height,galleryReference=null,galleryBaseRelease=null) {
   const dir = path.join(output,width+'x'+height);
   fs.mkdirSync(dir,{recursive:true});
   const page = await browser.newPage({viewport:{width,height},serviceWorkers:'block',reducedMotion:'reduce',deviceScaleFactor:1,locale:'ru-RU',timezoneId:'Europe/Minsk'});
@@ -91,10 +91,22 @@ async function capture(browser,site,output,width,height,galleryReference=null) {
         if(box.bottom<=Math.max(0,head.bottom)||box.top>=innerHeight||box.right<=0||box.left>=innerWidth)
           throw Error('Writer gallery is not in the captured viewport');
       }
-      return {width:innerWidth,scroll:document.documentElement.scrollWidth,galleryScroll};
+      const galleryMax=galleryView?galleryScrollers().map(node=>node?[Math.max(0,node.scrollWidth-node.clientWidth),Math.max(0,node.scrollHeight-node.clientHeight)]:null):null;
+      return {width:innerWidth,scroll:document.documentElement.scrollWidth,galleryScroll,galleryMax,release:APP_RELEASE};
     },{editorTop,galleryView,galleryReference});
     assert.ok(geometry.scroll<=geometry.width+1, 'Horizontal page overflow at '+name);
-    if(galleryView&&galleryReference)assert.deepEqual(geometry.galleryScroll,galleryReference,'Gallery captures must use identical scroll offsets');
+    if(galleryView&&galleryReference){
+      // Only a physically unreachable old offset may be clamped for this
+      // deliberate tablet layout change. Keep raw screenshots and pixel gates.
+      let expected=galleryReference;
+      if(galleryBaseRelease==='1.5.210'&&geometry.release==='1.5.211'&&width>=700&&height>=680){
+        expected=galleryReference.map((p,i)=>p&&geometry.galleryMax[i]?p.map((v,j)=>Math.min(v,geometry.galleryMax[i][j])):p);
+      }
+      assert.deepEqual(geometry.galleryScroll,expected,'Gallery captures must use identical or physically clamped scroll offsets');
+      record.galleryReference=galleryReference;
+      record.galleryMax=geometry.galleryMax;
+      record.galleryExpected=expected;
+    }
     await page.screenshot({path:path.join(dir,name+'.png'),animations:'disabled',caret:'hide',...options});
     if(galleryView){
       const actual=await page.evaluate(()=>[document.scrollingElement,...[
@@ -299,7 +311,7 @@ async function waitForSite(site) {
   try {
     for(const [w,h] of sizes){
       const before=baseline&&await capture(browser,baseline,path.join(destination,'before'),w,h);
-      const after=await capture(browser,url,path.join(destination,'after'),w,h,before?before.galleryScroll:null);
+      const after=await capture(browser,url,path.join(destination,'after'),w,h,before?before.galleryScroll:null,before?before.release:null);
       if(!before)continue;
       const metrics=await compare(browser,before,after);
       fs.writeFileSync(path.join(after.dir,'differences.json'),JSON.stringify(metrics,null,2)+'\n');
