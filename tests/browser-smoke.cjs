@@ -995,6 +995,49 @@ const server=http.createServer((req,res)=>{
  assert.ok(await page.evaluate(()=>document.getElementById('storyBody').compareDocumentPosition(document.getElementById('storyTheme'))&Node.DOCUMENT_POSITION_FOLLOWING),'writing before settings');
 
  const original=await page.locator('#storyBody').inputValue(),originalLibrary=await page.evaluate(()=>localStorage.getItem(KEY));
+ if(await page.evaluate(()=>matchMedia('(min-width:700px) and (min-height:680px)').matches)){
+  assert.ok(await page.locator('.writer-artbar #quickIdea').count(),'ideas next to art tools');
+  const firstView=await page.evaluate(async()=>{
+    document.getElementById('modal').scrollTop=0;document.getElementById('modalBody').scrollTop=0;
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const pane=document.getElementById('modal').getBoundingClientRect(),head=document.querySelector('#modal .dialog-head').getBoundingClientRect();
+    const paper=$('storyBody').getBoundingClientRect();
+    return ['draftStatus','writerFocus','drawStory','writerGallery','quickIdea'].map(id=>{
+      const e=$(id),r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+      return {id,top:r.top,bottom:r.bottom,left:r.left,right:r.right,paperBottom:paper.bottom,paperRight:paper.right,visible:r.top>=head.bottom-1&&r.bottom<=Math.min(innerHeight,pane.bottom)+1&&r.left>=0&&r.right<=innerWidth+1&&!!hit&&e.contains(hit)};
+    });
+  });
+  console.log('AUTHOR FIRST VIEW',JSON.stringify({viewport,controls:firstView}));
+  assert.ok(firstView.every(c=>c.visible),'save status, large sheet and art tools visible without scrolling');
+  assert.ok(firstView.filter(c=>c.id==='draftStatus'||c.id==='writerFocus').every(c=>c.top>=c.paperBottom-1&&c.right<=c.paperRight+2),'save feedback and large sheet directly below paper');
+  const sel=await page.locator('#storyBody').evaluate(e=>[e.selectionStart,e.selectionEnd,e.selectionDirection]);
+  await page.locator('#writerChapterQuick').click();assert.equal(await page.locator('#storyChapters').evaluate(e=>e.open),true);
+  await page.locator('#writerChapterBack').click();assert.equal(await page.evaluate(()=>document.activeElement.id),'storyBody');assert.equal(await page.locator('#storyBody').inputValue(),original);assert.deepEqual(await page.locator('#storyBody').evaluate(e=>[e.selectionStart,e.selectionEnd,e.selectionDirection]),sel);assert.equal(await page.evaluate(()=>localStorage.getItem(KEY)),originalLibrary,'chapter navigation does not write');
+  await page.evaluate(()=>{$('storyChapters').open=false;$('writerExtras').open=false;$('storyBody').blur()});
+  const p=await page.locator('#storyBody').boundingBox(),a=await page.locator('.writer-artbar').boundingBox();assert.ok(a.x>=p.x+p.width-2,'author tools beside paper on tablet');
+  assert.ok(p.width>=viewport.width*.48&&p.height>=240,'usable writing paper');
+  const controls=await page.locator('#drawStory,#writerGallery,#pictureStory,#previewStory,#writerChapterQuick,#quickIdea').evaluateAll(nodes=>nodes.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,w:r.width,h:r.height,font:parseFloat(getComputedStyle(e).fontSize),fits:e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1}}));
+  assert.equal(controls.length,6);
+  assert.ok(controls.every(e=>e.w>=44&&e.h>=44&&e.font>=16&&e.fits),'large readable author buttons');
+  assert.ok(controls.every(e=>Math.abs(e.x-controls[0].x)<=2),'single column author buttons');
+  const iconStyles=await page.locator('#drawStory,#writerGallery,#pictureStory,#previewStory,#writerChapterQuick,#quickIdea').evaluateAll(nodes=>nodes.map(e=>{const s=getComputedStyle(e,'::before');return {image:s.maskImage||s.webkitMaskImage,width:parseFloat(s.width),height:parseFloat(s.height),label:e.textContent.trim()}}));
+  assert.ok(iconStyles.every(s=>s.image.includes('data:image/svg+xml')&&s.width>=18&&s.height>=18&&s.label),'original tool icons supplement readable labels');
+  const decodedIcons=await page.locator('#drawStory,#writerGallery,#pictureStory,#previewStory,#writerChapterQuick,#quickIdea').evaluateAll(async nodes=>Promise.all(nodes.map(async e=>{
+    const s=getComputedStyle(e,'::before'),value=s.maskImage||s.webkitMaskImage;
+    if(!value.startsWith('url('))return false;
+    const url=value.slice(4,-1).replace(/^["']|["']$/g,'');
+    const img=new Image();img.src=url;
+    try{await img.decode();return img.naturalWidth>0&&img.naturalHeight>0}catch{return false}
+  })));
+  assert.ok(decodedIcons.every(Boolean),'all six SVG masks decode, not just computed style');
+  if(viewport.width>=700&&viewport.width<=899&&viewport.height>=900&&viewport.height>viewport.width){
+    assert.ok(p.width>=viewport.width*.60&&p.height>=viewport.height*.50,'larger portrait paper, without losing the tools');
+  }
+ }else{
+  assert.ok(await page.locator('#storyForm > .quick-idea').count(),'compact layout retains original idea placement');
+  assert.equal(await page.locator('#writerChapterQuick').isVisible(),false);
+ }
+
  assert.equal(await page.locator('#quickIdea').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(240, 233, 250)');assert.equal(await page.locator('#quickIdea').evaluate(e=>getComputedStyle(e).color),'rgb(90, 50, 138)');assert.equal(await page.locator('#quickIdeaCard').isVisible(),false);await page.locator('#quickIdea').click();assert.ok(await page.locator('#quickIdeaCard').isVisible());const firstIdea=await page.locator('#quickIdeaText').textContent();await page.locator('#quickIdea').click();assert.notEqual(await page.locator('#quickIdeaText').textContent(),firstIdea);const seenIdeas=new Set([firstIdea,await page.locator('#quickIdeaText').textContent()]);const ideaCycle=original.trim()?20:8;for(let i=2;i<ideaCycle;i++){await page.locator('#quickIdea').click();seenIdeas.add(await page.locator('#quickIdeaText').textContent())}assert.equal(seenIdeas.size,ideaCycle);await page.locator('#quickIdea').click();assert.equal(await page.locator('#quickIdeaText').textContent(),firstIdea);await page.locator('#quickIdeaClose').click();assert.equal(await page.locator('#quickIdeaCard').isVisible(),false);assert.equal(await page.locator('#quickIdea').getAttribute('aria-expanded'),'false');assert.equal(await page.evaluate(()=>document.activeElement.id),'quickIdea','idea dismissal returns focus without forcing keyboard');assert.equal(await page.locator('#storyBody').inputValue(),original);assert.equal(await page.evaluate(()=>localStorage.getItem(KEY)),originalLibrary,'quick ideas never modify drafts');
  await page.locator('#previewStory').click();assert.ok(await page.locator('#bookPreview').isVisible());await page.locator('#previewStory').click();assert.equal(await page.locator('#bookPreview').isVisible(),false);
  await page.locator('#writerExtras > summary').click();await page.locator('.story-guide summary').click();

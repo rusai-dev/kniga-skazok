@@ -3,7 +3,7 @@ const {chromium,webkit} = require('playwright');
 const path = require('node:path');
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
-const {visualLimit} = require('../tools/release-guard.cjs');
+const {visualLimit,validateProof} = require('../tools/release-guard.cjs');
 const [url,destination] = process.argv.slice(2);
 const engine = process.env.BROWSER === 'webkit' ? webkit : chromium;
 const viewports = {
@@ -15,7 +15,7 @@ assert.ok(!group || Object.hasOwn(viewports,group),'Unknown visual group');
 const sizes = group ? viewports[group] : Object.values(viewports).flat();
 const baseline = process.env.VISUAL_BASELINE_URL;
 
-async function capture(browser,site,output,width,height,galleryReference=null) {
+async function capture(browser,site,output,width,height,galleryReference=null,galleryBaseRelease=null) {
   const dir = path.join(output,width+'x'+height);
   fs.mkdirSync(dir,{recursive:true});
   const page = await browser.newPage({viewport:{width,height},serviceWorkers:'block',reducedMotion:'reduce',deviceScaleFactor:1,locale:'ru-RU',timezoneId:'Europe/Minsk'});
@@ -91,10 +91,32 @@ async function capture(browser,site,output,width,height,galleryReference=null) {
         if(box.bottom<=Math.max(0,head.bottom)||box.top>=innerHeight||box.right<=0||box.left>=innerWidth)
           throw Error('Writer gallery is not in the captured viewport');
       }
-      return {width:innerWidth,scroll:document.documentElement.scrollWidth,galleryScroll};
+      const galleryMax=galleryView?galleryScrollers().map(node=>node?[Math.max(0,node.scrollWidth-node.clientWidth),Math.max(0,node.scrollHeight-node.clientHeight)]:null):null;
+      let writerFirstView=null;
+      if(editorTop&&APP_RELEASE==='1.5.211'&&matchMedia('(min-width:700px) and (min-height:680px)').matches){
+        const pane=document.getElementById('modal').getBoundingClientRect(),head=document.querySelector('#modal .dialog-head').getBoundingClientRect();
+        writerFirstView=['draftStatus','writerFocus','drawStory','writerGallery','quickIdea'].map(id=>{
+          const e=document.getElementById(id),r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+          return {id,top:r.top,bottom:r.bottom,visible:r.top>=head.bottom-1&&r.bottom<=Math.min(innerHeight,pane.bottom)+1&&r.left>=0&&r.right<=innerWidth+1&&!!hit&&e.contains(hit)};
+        });
+      }
+      return {width:innerWidth,scroll:document.documentElement.scrollWidth,galleryScroll,galleryMax,release:APP_RELEASE,writerFirstView};
     },{editorTop,galleryView,galleryReference});
     assert.ok(geometry.scroll<=geometry.width+1, 'Horizontal page overflow at '+name);
-    if(galleryView&&galleryReference)assert.deepEqual(geometry.galleryScroll,galleryReference,'Gallery captures must use identical scroll offsets');
+    if(geometry.writerFirstView){record.writerFirstView=geometry.writerFirstView;console.log('AUTHOR FIRST VIEW',width,height,JSON.stringify(geometry.writerFirstView));assert.ok(geometry.writerFirstView.every(c=>c.visible),'All primary author actions must be visible in the first tablet frame');}
+
+    if(galleryView&&galleryReference){
+      // Only a physically unreachable old offset may be clamped for this
+      // deliberate tablet layout change. Keep raw screenshots and pixel gates.
+      let expected=galleryReference;
+      if(galleryBaseRelease==='1.5.210'&&geometry.release==='1.5.211'&&width>=700&&height>=680){
+        expected=galleryReference.map((p,i)=>p&&geometry.galleryMax[i]?p.map((v,j)=>Math.min(v,geometry.galleryMax[i][j])):p);
+      }
+      assert.deepEqual(geometry.galleryScroll,expected,'Gallery captures must use identical or physically clamped scroll offsets');
+      record.galleryReference=galleryReference;
+      record.galleryMax=geometry.galleryMax;
+      record.galleryExpected=expected;
+    }
     await page.screenshot({path:path.join(dir,name+'.png'),animations:'disabled',caret:'hide',...options});
     if(galleryView){
       const actual=await page.evaluate(()=>[document.scrollingElement,...[
@@ -245,7 +267,33 @@ async function capture(browser,site,output,width,height,galleryReference=null) {
     }
     await click('ownReadBack');await click('home');
     for(const [id,name] of [['readingEntry','reading'],['homeMath','math'],['homeLogic','logic'],['childWorld','world']]){
-      await openFromHome(id);await take(name);await page.goto(site);
+      await openFromHome(id);
+      if(name==='math'||name==='logic'){
+        // The illustration atlas is a CSS background, not a document.images entry.
+        // Capture the fully loaded learning menu in both packages; never mask it
+        // or increase the pixel threshold if loading fails.
+        await page.locator('#modal .fairy-art').first().waitFor({state:'visible'});
+        const artwork=await page.evaluate(async()=>{
+          const cards=[...document.querySelectorAll('#modal .fairy-art')];
+          if(!cards.length)throw Error('Learning illustrations missing');
+          const backgrounds=cards.map(card=>getComputedStyle(card).backgroundImage);
+          if(backgrounds.some(value=>!value.includes('learning-sprite-1536.webp')))throw Error('Learning illustration atlas missing');
+          const head=document.querySelector('#modal .dialog-head');
+          const styles=[...backgrounds,getComputedStyle(head,'::after').backgroundImage];
+          const urls=[...new Set(styles.flatMap(value=>[...value.matchAll(/url\(["']?([^)"']+)["']?\)/g)].map(m=>m[1])))];
+          for(const url of urls){
+            const image=new Image();image.src=new URL(url,document.baseURI).href;
+            let timer;
+            try{await Promise.race([image.decode(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Learning art failed to decode: '+url)),5000)})]);}
+            finally{clearTimeout(timer)}
+            if(!image.naturalWidth||!image.naturalHeight)throw Error('Empty learning artwork: '+url);
+          }
+          await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+          return {cards:cards.length,resources:urls.length};
+        });
+        console.log('Проверена загрузка учебных иллюстраций',name,JSON.stringify(artwork));
+      }
+      await take(name);await page.goto(site);
     }
     await click('homeNewStory');
     await page.locator('#storyBody').fill(paragraph);
@@ -294,17 +342,24 @@ async function waitForSite(site) {
 
 (async()=>{
   await Promise.all([url,baseline].filter(Boolean).map(waitForSite));
+  // Package proofs identify the reviewed runtime independently of the test commit.
+  let review;
+  if(baseline){
+    const readProof=async site=>{const r=await fetch(new URL('release-proof.json',site),{signal:AbortSignal.timeout(5000)});assert.ok(r.ok,'Missing exact visual package proof');return validateProof(await r.json());};
+    const [stable,candidate]=await Promise.all([readProof(baseline),readProof(url)]);
+    review={stable,candidate};
+  }
   const browser=await engine.launch();
   const failures=[];
   try {
     for(const [w,h] of sizes){
       const before=baseline&&await capture(browser,baseline,path.join(destination,'before'),w,h);
-      const after=await capture(browser,url,path.join(destination,'after'),w,h,before?before.galleryScroll:null);
+      const after=await capture(browser,url,path.join(destination,'after'),w,h,before?before.galleryScroll:null,before?before.release:null);
       if(!before)continue;
       const metrics=await compare(browser,before,after);
       fs.writeFileSync(path.join(after.dir,'differences.json'),JSON.stringify(metrics,null,2)+'\n');
       for(const [name,{percent}] of Object.entries(metrics)){
-        const threshold=visualLimit(before.release,after.release,name,w,h);
+        const threshold=visualLimit(before.release,after.release,name,w,h,review);
         if(percent>threshold)failures.push(w+'×'+h+' '+name+' '+percent.toFixed(3)+'% > '+threshold+'%');
       }
     }
