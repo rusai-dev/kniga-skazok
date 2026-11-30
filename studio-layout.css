@@ -1828,3 +1828,15 @@ body[data-home-screen="home"]{
  #modal:not(.drawing-focus) #storyForm:not(.keyboard-writing):not(.writer-focus):not(.book-spread)>.writer-artbar::before{grid-column:1/-1;height:clamp(52px,8vh,76px);background-size:contain}
  #modal:not(.drawing-focus) #storyForm:not(.keyboard-writing):not(.writer-focus):not(.book-spread)>.writer-artbar button{width:100%;min-height:46px;padding:6px 8px;line-height:1.25;font-size:16px;overflow-wrap:normal}
 }
+
+/* 1.5.211: keep save feedback and the large-sheet action next to the manuscript.
+   Do not stretch the paper or change the keyboard/book preview layouts. */
+@media (min-width:700px) and (min-height:680px) {
+ #modal:not(.drawing-focus) #storyForm:not(.keyboard-writing):not(.writer-focus):not(.book-spread):not(:has(#bookPreview:not([hidden])))>.writer-artbar {grid-row:2/5;align-self:start}
+ #modal:not(.drawing-focus) #storyForm:not(.keyboard-writing):not(.writer-focus):not(.book-spread):not(:has(#bookPreview:not([hidden])))>.writer-status {grid-column:1;grid-row:3;align-self:start;margin:0}
+ #modal:not(.drawing-focus) #storyForm:not(.keyboard-writing):not(.writer-focus):not(.book-spread):not(:has(#bookPreview:not([hidden])))>#writerFocus {grid-column:1;grid-row:4;align-self:start;min-height:44px;margin:0}
+}
+@media (min-width:700px) and (max-width:899px) and (min-height:900px) and (orientation:portrait) {
+ #modal:not(.drawing-focus) #storyForm:not(.keyboard-writing):not(.writer-focus):not(.book-spread):not(:has(#bookPreview:not([hidden])))>.writer-artbar::before {content:"";display:block;height:clamp(64px,8vh,90px);border:2px solid #fff;border-radius:12px;background:#f7f0fa url('assets/author/studio/art-n02-rabbit-painting-entry184.webp') center/contain no-repeat}
+ #modal:not(.drawing-focus) #storyForm:not(.keyboard-writing):not(.writer-focus):not(.book-spread):not(:has(#bookPreview:not([hidden])))>.writer-artbar .writer-artbar-title {order:-1}
+}

@@ -92,9 +92,19 @@ async function capture(browser,site,output,width,height,galleryReference=null,ga
           throw Error('Writer gallery is not in the captured viewport');
       }
       const galleryMax=galleryView?galleryScrollers().map(node=>node?[Math.max(0,node.scrollWidth-node.clientWidth),Math.max(0,node.scrollHeight-node.clientHeight)]:null):null;
-      return {width:innerWidth,scroll:document.documentElement.scrollWidth,galleryScroll,galleryMax,release:APP_RELEASE};
+      let writerFirstView=null;
+      if(editorTop&&APP_RELEASE==='1.5.211'&&matchMedia('(min-width:700px) and (min-height:680px)').matches){
+        const pane=document.getElementById('modal').getBoundingClientRect(),head=document.querySelector('#modal .dialog-head').getBoundingClientRect();
+        writerFirstView=['draftStatus','writerFocus','drawStory','writerGallery','quickIdea'].map(id=>{
+          const e=document.getElementById(id),r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+          return {id,top:r.top,bottom:r.bottom,visible:r.top>=head.bottom-1&&r.bottom<=Math.min(innerHeight,pane.bottom)+1&&r.left>=0&&r.right<=innerWidth+1&&!!hit&&e.contains(hit)};
+        });
+      }
+      return {width:innerWidth,scroll:document.documentElement.scrollWidth,galleryScroll,galleryMax,release:APP_RELEASE,writerFirstView};
     },{editorTop,galleryView,galleryReference});
     assert.ok(geometry.scroll<=geometry.width+1, 'Horizontal page overflow at '+name);
+    if(geometry.writerFirstView){record.writerFirstView=geometry.writerFirstView;console.log('AUTHOR FIRST VIEW',width,height,JSON.stringify(geometry.writerFirstView));}
+
     if(galleryView&&galleryReference){
       // Only a physically unreachable old offset may be clamped for this
       // deliberate tablet layout change. Keep raw screenshots and pixel gates.
