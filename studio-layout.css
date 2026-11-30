@@ -1802,3 +1802,26 @@ body[data-home-screen="home"]{
   #libraryHome[data-own-shelf=true] #subtitle {margin-block:4px}
   #libraryHome[data-own-shelf=true] .shelf-head {margin-block:4px}
 }
+
+/* 1.5.211 · Author tools within reach, without changing keyboard or drawing modes. */
+#storyForm .writer-artbar .quick-idea{width:100%;min-width:0;margin:0}
+#storyForm .writer-artbar #quickIdea{background:#f0e9fa;color:#5a328a}
+#storyForm .writer-artbar .quick-idea-card{overflow-wrap:anywhere}
+#storyForm .writer-artbar #quickIdeaClose{min-width:44px;min-height:44px;width:auto}
+#storyForm.writer-focus .writer-artbar :is(#writerChapterQuick,.quick-idea){display:none}
+#storyForm #writerChapterBack{min-height:44px}
+@media(min-width:700px) and (min-height:680px){
+ #modal:not(.drawing-focus) #storyForm:not(.keyboard-writing):not(.writer-focus):not(.book-spread){
+  display:grid;grid-template-columns:minmax(0,1fr) clamp(176px,25%,240px);gap:9px 12px;align-items:start
+ }
+ #modal:not(.drawing-focus) #storyForm:not(.keyboard-writing):not(.writer-focus):not(.book-spread)>*{min-width:0;grid-column:1/-1}
+ #modal:not(.drawing-focus) #storyForm:not(.keyboard-writing):not(.writer-focus):not(.book-spread)>.writer-title{grid-row:1}
+ #modal:not(.drawing-focus) #storyForm:not(.keyboard-writing):not(.writer-focus):not(.book-spread)>.story-page{grid-column:1;grid-row:2;align-self:stretch}
+ #modal:not(.drawing-focus) #storyForm:not(.keyboard-writing):not(.writer-focus):not(.book-spread) #storyBody{height:100%;min-height:clamp(240px,40dvh,500px)}
+ #modal:not(.drawing-focus) #storyForm:not(.keyboard-writing):not(.writer-focus):not(.book-spread)>.writer-artbar{
+  grid-column:2;grid-row:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:6px;min-width:0
+ }
+ #modal:not(.drawing-focus) #storyForm:not(.keyboard-writing):not(.writer-focus):not(.book-spread)>.writer-artbar :is(.writer-artbar-title,#drawStory,#writerArtShelf,.quick-idea){grid-column:1/-1}
+ #modal:not(.drawing-focus) #storyForm:not(.keyboard-writing):not(.writer-focus):not(.book-spread)>.writer-artbar::before{grid-column:1/-1;height:clamp(65px,10vh,90px)}
+ #modal:not(.drawing-focus) #storyForm:not(.keyboard-writing):not(.writer-focus):not(.book-spread)>.writer-artbar button{width:100%;min-height:44px;padding:5px;line-height:1.2;font-size:14px;overflow-wrap:anywhere}
+}
