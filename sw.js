@@ -2,7 +2,7 @@
 'use strict';
 const REV='1.5.211',ART_CACHE='skazki-book-art-v1';
 // BEGIN GENERATED SHELL INTEGRITY
-const SHELL_FINGERPRINT='160a356d2fd7784717f5fb9c';
+const SHELL_FINGERPRINT='b914fb7fbc385a460fdd494f';
 const SHELL_SHA256={
   "index.html": "e347e7645a1e13ee633d53e90d0ae04f64f1f8da9f46aff9ab1a71c7ac7d3218",
   "release.json": "b3bb08d728949630f5e5197db2ea12a19f4a07cd62dd0ed421e87799beba67ba",
@@ -12,7 +12,7 @@ const SHELL_SHA256={
   "learning-art-1536.css?v=1.5.211": "ab5b6e9a78ca081852cf233ba970b45be5672a80401719aca07414f00ea73fd7",
   "world-scenes-194.js?v=1.5.211": "22896c7cbedb1baab8a76e14b4832beee49926ffe394542bc84591b1086ccbe4",
   "studio-drawings.js?v=1.5.211": "2c2526e692405225796c497af02e5cf7503e36fbcdac75a1d4a0b5ff54fec48a",
-  "studio-layout.css?v=1.5.211": "09a57beb02c5a4711b11a1c6232f57b2bdf89cd2a4a846dfb07b51111a88309f",
+  "studio-layout.css?v=1.5.211": "bf8e9b3b953832405558b67ace2135f3b6ef254fe57bac031be53fdc17db94b3",
   "studio-friends.js?v=1.5.211": "cedc82a759532ba7fea6ef9777010c0a639d881665c0815ed975c04ec4453858",
   "studio-engine-208.js?v=1.5.211": "23f736b4ae617c56e3857f89a64b6364d3561835fe495be30618e630c0048093",
   "studio-project-store.js?v=1.5.211": "17ed503326e5dcc8f677be0be7ff8978ce88eccfa760b07e368c8a1f7662b9e1",

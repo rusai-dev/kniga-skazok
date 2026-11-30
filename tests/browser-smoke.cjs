@@ -1020,6 +1020,11 @@ const server=http.createServer((req,res)=>{
   assert.equal(controls.length,6);
   assert.ok(controls.every(e=>e.w>=44&&e.h>=44&&e.font>=16&&e.fits),'large readable author buttons');
   assert.ok(controls.every(e=>Math.abs(e.x-controls[0].x)<=2),'single column author buttons');
+  const iconStyles=await page.locator('#drawStory,#writerGallery,#pictureStory,#previewStory,#writerChapterQuick,#quickIdea').evaluateAll(nodes=>nodes.map(e=>{const s=getComputedStyle(e,'::before');return {image:s.maskImage||s.webkitMaskImage,width:parseFloat(s.width),height:parseFloat(s.height),label:e.textContent.trim()}}));
+  assert.ok(iconStyles.every(s=>s.image.includes('data:image/svg+xml')&&s.width>=18&&s.height>=18&&s.label),'original tool icons supplement readable labels');
+  if(viewport.width>=700&&viewport.width<=899&&viewport.height>=900&&viewport.height>viewport.width){
+    assert.ok(p.width>=viewport.width*.60&&p.height>=viewport.height*.50,'larger portrait paper, without losing the tools');
+  }
  }else{
   assert.ok(await page.locator('#storyForm > .quick-idea').count(),'compact layout retains original idea placement');
   assert.equal(await page.locator('#writerChapterQuick').isVisible(),false);
