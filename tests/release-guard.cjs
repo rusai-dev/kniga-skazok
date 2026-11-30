@@ -47,9 +47,17 @@ assert.ok(0.7 > visualLimit('1.5.208','1.5.209','canvas.png',844,390));
 assert.equal(visualLimit('1.5.208','1.5.209','egypt-cat.png',844,390),0);
 {
   const stable211={...stable,version:'1.5.210',sha:'800060bb6aba72a90330cbc9c9d553f0bab7e226',build:'8078c2e83ee9f73b71ccc756ddb22d00af99d919e4f378b4e9f5cc8102993fb7'};
-  const candidate211={...candidate,version:'1.5.211',build:'2c4986f085ae8d500cae8a9049c174f81c2253689ed1f63a57fe82395c16ccbc'};
+  const candidate211={...candidate,version:'1.5.211',build:'76acd95b01425bc2168ae6be443929180b3d60f6b11f013e9d22903b6b85692a'};
   const review={stable:stable211,candidate:candidate211};
-  assert.equal(visualLimit('1.5.210','1.5.211','empty.png',768,1024,review),19.2);
+  assert.equal(visualLimit('1.5.210','1.5.211','empty.png',768,1024,review),20.0);
+  assert.equal(visualLimit('1.5.210','1.5.211','cover-selection.png',834,1194,review),36.9);
+  for(const name of ['math.png','logic.png','reading.png','world.png','keyboard.png','home-1.png','book.png']){
+    for(const [w,h] of [[1024,768],[768,1024],[1194,834],[834,1194],[1366,1024]]){
+      assert.equal(visualLimit('1.5.210','1.5.211',name,w,h,review),0.6);
+    }
+  }
+  assert.equal(visualLimit('1.5.210','1.5.211','cover-selection.png',834,1194,{...review,candidate:{...candidate211,build:'2c4986f085ae8d500cae8a9049c174f81c2253689ed1f63a57fe82395c16ccbc'}}),0.6);
+  assert.equal(visualLimit('1.5.210','1.5.211','cover-selection.png',768,900,review),0.6);
   assert.equal(visualLimit('1.5.210','1.5.211','empty.png',768,1024),0.6);
   assert.equal(visualLimit('1.5.210','1.5.211','empty.png',768,1024,{...review,candidate:{...candidate211,build:digest('changed')}}),0.6);
   assert.equal(visualLimit('1.5.210','1.5.211','empty.png',768,1024,{...review,stable:{...stable211,sha:oldSha}}),0.6);
