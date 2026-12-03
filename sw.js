@@ -1,22 +1,22 @@
 /* Versioned offline shell; lazy artwork cache. Never modify user storage. */
 'use strict';
-const REV='1.5.212',ART_CACHE='skazki-book-art-v1';
+const REV='1.5.213',ART_CACHE='skazki-book-art-v1';
 // BEGIN GENERATED SHELL INTEGRITY
-const SHELL_FINGERPRINT='6c31452501100f4508807800';
+const SHELL_FINGERPRINT='6f34db32951dafae749941c2';
 const SHELL_SHA256={
-  "index.html": "64d0d17354e6b92d6698e0da1f3f1605a307bce57e952a0e28072ac4a590846e",
-  "release.json": "95b4b1f60e09e8c069a300c0caca1d0cf6f573db9e0a069cb107343ff72d78dd",
-  "classic-art-153.js?v=1.5.212": "ce3eb9bf5f6715427bb27c4180a831f112fb454725995dd4ae1b95beebf141a9",
-  "classic-art-155.js?v=1.5.212": "53ac42495ae327c0ac1202cb9dba26e47763248b2ceba7bc2886b792e8eb55b8",
-  "andersen-art-156.js?v=1.5.212": "3be52eebc1c3c16a7c6bd53773789c0c2814cc243b970d84e4d1f4a57487e86b",
-  "learning-art-1536.css?v=1.5.212": "ab5b6e9a78ca081852cf233ba970b45be5672a80401719aca07414f00ea73fd7",
-  "world-scenes-194.js?v=1.5.212": "22896c7cbedb1baab8a76e14b4832beee49926ffe394542bc84591b1086ccbe4",
-  "studio-drawings.js?v=1.5.212": "2c2526e692405225796c497af02e5cf7503e36fbcdac75a1d4a0b5ff54fec48a",
-  "studio-layout.css?v=1.5.212": "aa60de363f16fd6c43d540b4ddaaed3a7b07befe477ba32c54145b84a3a7f5d2",
-  "studio-friends.js?v=1.5.212": "cedc82a759532ba7fea6ef9777010c0a639d881665c0815ed975c04ec4453858",
-  "studio-engine-208.js?v=1.5.212": "23f736b4ae617c56e3857f89a64b6364d3561835fe495be30618e630c0048093",
-  "studio-project-store.js?v=1.5.212": "17ed503326e5dcc8f677be0be7ff8978ce88eccfa760b07e368c8a1f7662b9e1",
-  "studio-filters-208.js?v=1.5.212": "876af4646662f37098a88230a22d337eaf32ca962819cf7a180b8cd3129b4625",
+  "index.html": "20dc084d08aa597235ef0346bc8d2326a23abe695571d37d210d1aa3af45a4d8",
+  "release.json": "737fdb2052a161f2ac6b1df635c4136100373111a8964b9345a9169b3c6eecbe",
+  "classic-art-153.js?v=1.5.213": "ce3eb9bf5f6715427bb27c4180a831f112fb454725995dd4ae1b95beebf141a9",
+  "classic-art-155.js?v=1.5.213": "53ac42495ae327c0ac1202cb9dba26e47763248b2ceba7bc2886b792e8eb55b8",
+  "andersen-art-156.js?v=1.5.213": "3be52eebc1c3c16a7c6bd53773789c0c2814cc243b970d84e4d1f4a57487e86b",
+  "learning-art-1536.css?v=1.5.213": "ab5b6e9a78ca081852cf233ba970b45be5672a80401719aca07414f00ea73fd7",
+  "world-scenes-194.js?v=1.5.213": "22896c7cbedb1baab8a76e14b4832beee49926ffe394542bc84591b1086ccbe4",
+  "studio-drawings.js?v=1.5.213": "2c2526e692405225796c497af02e5cf7503e36fbcdac75a1d4a0b5ff54fec48a",
+  "studio-layout.css?v=1.5.213": "aa60de363f16fd6c43d540b4ddaaed3a7b07befe477ba32c54145b84a3a7f5d2",
+  "studio-friends.js?v=1.5.213": "cedc82a759532ba7fea6ef9777010c0a639d881665c0815ed975c04ec4453858",
+  "studio-engine-208.js?v=1.5.213": "23f736b4ae617c56e3857f89a64b6364d3561835fe495be30618e630c0048093",
+  "studio-project-store.js?v=1.5.213": "17ed503326e5dcc8f677be0be7ff8978ce88eccfa760b07e368c8a1f7662b9e1",
+  "studio-filters-208.js?v=1.5.213": "876af4646662f37098a88230a22d337eaf32ca962819cf7a180b8cd3129b4625",
   "assets/ui/home-sprite-1548.webp": "1e974ad768ec11b50d63b52675b99621b6d28667e22f06bbcb318bcb687a3ed8",
   "assets/ui/learning-sprite-1536.webp": "e4b8ec07f3417b50023021aa542de958db0a4df397864b5687da50584e9208fd",
   "assets/ui/writer-squirrel-144-v1.webp": "e6a651bf88b4dc69ad11cf2af471bf27a4fca021dcca06cd91b28f9bf800c0ee",
