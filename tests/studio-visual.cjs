@@ -255,6 +255,16 @@ async function capture(browser,site,output,width,height,galleryReference=null,ga
       assert.equal(await resume.count(),0,'old preview contains no new control');
       await figure.scrollIntoViewIfNeeded();
     }
+    const mobilePreviewLayout=await page.evaluate(()=>{
+      const [major,minor,revision]=APP_RELEASE.split('.').map(Number);
+      if(!(major>1||major===1&&(minor>5||minor===5&&revision>=214))||
+         !matchMedia('(max-width: 500px), (max-height: 520px)').matches) return null;
+      const back=$('previewContinue'), art=document.querySelector('#storyForm .writer-artbar');
+      return {reading:document.querySelector('#storyForm').classList.contains('book-spread'),
+        back:getComputedStyle(back).position,art:getComputedStyle(art).position};
+    });
+    if(mobilePreviewLayout)assert.deepEqual(mobilePreviewLayout,{reading:true,back:'sticky',art:'static'},
+      'short preview reserves stickiness for return, not two overlapping toolbars');
     await take('preview-picture');
     await click('previewContinue');
     await click('publishFamily');await take('family');await click('cancelFamilyPublish');
