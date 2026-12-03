@@ -93,7 +93,7 @@ async function capture(browser,site,output,width,height,galleryReference=null,ga
       }
       const galleryMax=galleryView?galleryScrollers().map(node=>node?[Math.max(0,node.scrollWidth-node.clientWidth),Math.max(0,node.scrollHeight-node.clientHeight)]:null):null;
       let writerFirstView=null;
-      if(editorTop&&['1.5.211','1.5.212'].includes(APP_RELEASE)&&matchMedia('(min-width:700px) and (min-height:680px)').matches){
+      if(editorTop&&((v)=>v[0]>1||v[0]===1&&(v[1]>5||v[1]===5&&v[2]>=211))(APP_RELEASE.split('.').map(Number))&&matchMedia('(min-width:700px) and (min-height:680px)').matches){
         const pane=document.getElementById('modal').getBoundingClientRect(),head=document.querySelector('#modal .dialog-head').getBoundingClientRect();
         writerFirstView=['draftStatus','writerFocus','drawStory','writerGallery','quickIdea'].map(id=>{
           const e=document.getElementById(id),r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
@@ -109,7 +109,7 @@ async function capture(browser,site,output,width,height,galleryReference=null,ga
       // Only a physically unreachable old offset may be clamped for this
       // deliberate tablet layout change. Keep raw screenshots and pixel gates.
       let expected=galleryReference;
-      if(galleryBaseRelease==='1.5.210'&&['1.5.211','1.5.212'].includes(geometry.release)&&width>=700&&height>=680){
+      if(galleryBaseRelease==='1.5.210'&&((v)=>v[0]>1||v[0]===1&&(v[1]>5||v[1]===5&&v[2]>=211))(geometry.release.split('.').map(Number))&&width>=700&&height>=680){
         expected=galleryReference.map((p,i)=>p&&geometry.galleryMax[i]?p.map((v,j)=>Math.min(v,geometry.galleryMax[i][j])):p);
         console.log('Геометрия прокрутки галереи',JSON.stringify({base:galleryReference,maximum:geometry.galleryMax,expected,actual:geometry.galleryScroll}));
       }
@@ -245,7 +245,7 @@ async function capture(browser,site,output,width,height,galleryReference=null,ga
     const figure=page.locator('#bookPreview .story-picture').first();
     await figure.waitFor({state:'visible'});
     const resume=figure.locator('[data-resume-picture]');
-    if(await page.evaluate(()=>APP_RELEASE==='1.5.212')){
+    if(await page.evaluate(()=>((v)=>v[0]>1||v[0]===1&&(v[1]>5||v[1]===5&&v[2]>=212))(APP_RELEASE.split('.').map(Number)))){
       assert.equal(await resume.count(),1,'one author continuation control for the picture');
       await resume.scrollIntoViewIfNeeded();
       const bounds=await resume.boundingBox();
