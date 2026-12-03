@@ -239,6 +239,10 @@ async function capture(browser,site,output,width,height,galleryReference=null,ga
     const returnStart=Date.now();await click('drawingSave');await page.locator('#storyBody').waitFor();
     record.canvasReturnMs=Date.now()-returnStart;
     await page.locator('#imageTray').scrollIntoViewIfNeeded();await take('insert');
+    // Preserve the family reference route's scroll anchor independently of
+    // the subsequent picture-preview exercise. This is viewport state only.
+    const familyAnchor=await page.evaluate(()=>
+      [$('modal'),$('modalBody'),$('storyBody'),document.scrollingElement].map(x=>[x.scrollLeft,x.scrollTop]));
     // Exercise the new author-only action on a separate full-resolution frame.
     // The old release is captured in the equivalent preview, without the button.
     await page.locator('[data-show-pic="0"]').click();
@@ -267,6 +271,18 @@ async function capture(browser,site,output,width,height,galleryReference=null,ga
       'short preview reserves stickiness for return, not two overlapping toolbars');
     await take('preview-picture');
     await click('previewContinue');
+    // Exercise the real post-preview action first at its natural scroll.
+    // It may not disappear or be obscured just because the reference is normalized.
+    await click('publishFamily');
+    assert.ok(await page.locator('#confirmFamilyPublish').evaluate(el=>{
+      const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+      return document.activeElement===el&&r.top>=0&&r.left>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&hit&&el.contains(hit);
+    }),'family confirmation is visible, focused and tappable after returning from preview');
+    await click('cancelFamilyPublish');
+    await page.evaluate(anchor=>{
+      const scrollers=[$('modal'),$('modalBody'),$('storyBody'),document.scrollingElement];
+      for(const [i,[left,top]] of anchor.entries()){scrollers[i].scrollLeft=left;scrollers[i].scrollTop=top;}
+    },familyAnchor);
     await click('publishFamily');await take('family');await click('cancelFamilyPublish');
     await click('publishStory');
     const card=page.locator('.own-book').filter({hasText:'Атлас серебряной реки'}).first();
