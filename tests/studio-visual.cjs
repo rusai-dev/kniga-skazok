@@ -245,7 +245,19 @@ async function capture(browser,site,output,width,height,galleryReference=null) {
     }
     await click('ownReadBack');await click('home');
     for(const [id,name] of [['readingEntry','reading'],['homeMath','math'],['homeLogic','logic'],['childWorld','world']]){
-      await openFromHome(id);await take(name);await page.goto(site);
+      await openFromHome(id);
+      if(name==='world'){
+        // The click starts a lazy script request. Capturing the home screen
+        // while that request is in flight compares two different screens.
+        await page.locator('#modal[open] .fairy-world').waitFor({state:'visible'});
+        await page.waitForFunction(()=>{
+          const panel=document.querySelector('#modal[open] .fairy-world');
+          if(!panel||panel.querySelectorAll('.explore-tabs [data-area]').length!==6)return false;
+          const images=[...panel.querySelectorAll('.world-cover img, .night-intro .world-scene img')];
+          return images.length===3&&images.every(img=>!img.hidden&&img.complete&&img.naturalWidth>0);
+        },undefined,{timeout:10000});
+      }
+      await take(name);await page.goto(site);
     }
     await click('homeNewStory');
     await page.locator('#storyBody').fill(paragraph);
