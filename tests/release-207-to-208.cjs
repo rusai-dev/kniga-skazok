@@ -379,15 +379,20 @@ async function main() {
     await updated.reload();
     assert.deepEqual(contents(draft(await snapshot(updated))),contents(edited));
     console.log('PASS exact deployed '+oldVersion+' -> '+newVersion+': waiting editor, offline reopen, byte-exact legacy PNG/JPEG, continuation, text and progress preserved');
-    if(['1.5.208/1.5.209','1.5.209/1.5.210'].includes(oldVersion+'/'+newVersion)){
+    if(['1.5.208/1.5.209','1.5.209/1.5.210','1.5.210/1.5.217'].includes(oldVersion+'/'+newVersion)){
       mark('verified '+newVersion+' -> '+oldVersion+' rollback with edited child-work fixture');
       await context.setOffline(false);
       const requestStart=requests.length;
       serving=oldVersion;
-      await updated.evaluate(async()=>{
-        const reg=await navigator.serviceWorker.getRegistration();
-        reg.update().catch(error=>{window.qaRollbackError=String(error);});
-      });
+      if(oldVersion==='1.5.210'&&newVersion==='1.5.217'){
+        // Use the ordinary product check; do not activate or replace the worker by hand.
+        await updated.evaluate(()=>wakeRelease(true,false));
+      }else{
+        await updated.evaluate(async()=>{
+          const reg=await navigator.serviceWorker.getRegistration();
+          reg.update().catch(error=>{window.qaRollbackError=String(error);});
+        });
+      }
       await updated.waitForFunction(async()=>{
         const registration=await navigator.serviceWorker.getRegistration();
         return registration?.waiting?.state==='installed';

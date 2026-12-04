@@ -261,12 +261,26 @@ async function select(directory, runFile, jobsFile, sha, repository, operation) 
   await checkLive(receipt.stable, SITE, true);
   output('version', receipt.candidate.version);
   output('build', receipt.candidate.build);
-  output('rollback', rollbackAllowed(receipt.candidate, receipt.stable));
+  const safeRollback = rollbackAllowed(receipt.candidate, receipt.stable);
+  if (operation === 'Публикуй' && receipt.candidate.version === '1.5.217') {
+    assert.ok(safeRollback, '1.5.217 requires its exact validated rollback package');
+  }
+  output('rollback', safeRollback);
   console.log(`ГОТОВО К ПУБЛИКАЦИИ ${receipt.candidate.version} ${receipt.candidate.sha} ${receipt.candidate.build}`);
 }
 function rollbackAllowed(candidate, stable) {
   // Each allowed pair must exercise the exact rollback in both browser jobs.
   const pair = stable.version + '/' + candidate.version;
+  if (pair === '1.5.210/1.5.217') {
+    // Pin both complete runtime manifests, not just version labels. The
+    // both-engine rollback test permits only these exact published bytes.
+    return stable.sha === '800060bb6aba72a90330cbc9c9d553f0bab7e226'
+      && stable.build === '8078c2e83ee9f73b71ccc756ddb22d00af99d919e4f378b4e9f5cc8102993fb7'
+      && candidate.build === '9c29e784459d999d2daa565d56b66d35c84bd35573d6c4b601087342d4b59b8b'
+      && digest(JSON.stringify(stable.files)) === stable.build
+      && digest(JSON.stringify(candidate.files)) === candidate.build
+      && candidate.files['studio-project-store.js'] === stable.files['studio-project-store.js'];
+  }
   return ['1.5.208/1.5.209', '1.5.209/1.5.210'].includes(pair)
     && candidate.files['studio-project-store.js'] === stable.files['studio-project-store.js'];
 }

@@ -245,7 +245,44 @@ async function capture(browser,site,output,width,height,galleryReference=null) {
     }
     await click('ownReadBack');await click('home');
     for(const [id,name] of [['readingEntry','reading'],['homeMath','math'],['homeLogic','logic'],['childWorld','world']]){
-      await openFromHome(id);await take(name);await page.goto(site);
+      await openFromHome(id);
+      if(name==='world'){
+        // The click starts a lazy script request. Capturing the home screen
+        // while that request is in flight compares two different screens.
+        await page.locator('#modal[open] .fairy-world').waitFor({state:'visible'});
+        await page.waitForFunction(()=>{
+          const panel=document.querySelector('#modal[open] .fairy-world');
+          if(!panel||panel.querySelectorAll('.explore-tabs [data-area]').length!==6)return false;
+          const images=[...panel.querySelectorAll('.world-cover img, .night-intro .world-scene img')];
+          return images.length===3&&images.every(img=>!img.hidden&&img.complete&&img.naturalWidth>0);
+        },undefined,{timeout:10000});
+      }
+      if(['math','logic','world'].includes(name)){
+        // The shared illustration sprite is a CSS background, not an <img>.
+        // It can remain transparent while the rest of the dialog is ready.
+        await page.locator('#modal[open] .fairy-'+name).waitFor({state:'visible'});
+        await page.evaluate(async name=>{
+          const modal=document.getElementById('modal');
+          const header=modal.querySelector('.dialog-head');
+          const art=[...modal.querySelectorAll('.fairy-'+name+' .fairy-art')];
+          if(name!=='world'&&!art.length)throw Error('Missing learning illustrations: '+name);
+          const backgrounds=[getComputedStyle(header,'::after').backgroundImage,...art.map(node=>getComputedStyle(node).backgroundImage)];
+          const urls=backgrounds.map(value=>{
+            const match=/^url\(["']?([^"')]+)["']?\)$/.exec(value);
+            if(!match)throw Error('Learning illustration background is missing: '+name);
+            return match[1];
+          });
+          let timeout;
+          try{
+            await Promise.race([
+              Promise.all([...new Set(urls)].map(src=>{const image=new Image();image.src=src;return image.decode()})),
+              new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Learning illustrations did not decode: '+name)),7000)})
+            ]);
+          }finally{clearTimeout(timeout)}
+          await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        },name);
+      }
+      await take(name);await page.goto(site);
     }
     await click('homeNewStory');
     await page.locator('#storyBody').fill(paragraph);

@@ -41,6 +41,28 @@ assert.throws(() => validateRun(run, [...jobs, jobs[0]], sha, repository), /Miss
 assert.ok(rollbackAllowed(candidate, stable));
 assert.ok(!rollbackAllowed({...candidate, version: '1.5.210'}, stable));
 assert.ok(!rollbackAllowed(candidate, {...stable, files: {...files, 'studio-project-store.js': digest('changed')}}));
+
+// The recovery certificate only covers the exact 118-file application pair,
+// independently of commits that change release tooling or documentation.
+{
+  const before = require('./fixtures/release-1.5.210-proof.json');
+  const testedFiles = {...before.files,
+    'index.html': '8c63afbe11e10979c11987447aeb9a6db03a3871d35f80b97b04ca3effe22631',
+    'release.json': 'cf4b07cf22ff4ef4bc3c497b2dae477451165082ecd366e8ae0033b20f939288',
+    'sw.js': '4368da4d34dc820b2be357a10772956bc20494fec982af1f53422cb1f7096994'};
+  const proof = (version, fileHashes) => ({
+    schema: 1, sha, version, files: fileHashes, build: digest(JSON.stringify(fileHashes))
+  });
+  const after = proof('1.5.217', testedFiles);
+  assert.equal(rollbackAllowed(validateProof(after), validateProof(before)), true);
+  assert.equal(rollbackAllowed({...after, version: '1.5.218'}, before), false);
+  assert.equal(rollbackAllowed(after, {...before, sha: oldSha}), false);
+  assert.equal(rollbackAllowed(proof(after.version, {...testedFiles, 'studio-layout.css': digest('different')}), before), false);
+  assert.equal(rollbackAllowed({...after, files: {...testedFiles, 'sw.js': digest('forged')}}, before), false);
+  assert.throws(() => validateRun(run,jobs.filter(j=>j.name!=='legacy-upgrade (webkit)'),sha,repository), /Missing successful job/);
+  assert.throws(() => validateRun(run,jobs.filter(j=>j.name!=='legacy-upgrade (chromium)'),sha,repository), /Missing successful job/);
+}
+
 assert.equal(visualLimit('1.5.208','1.5.209','shelf.png',844,390),25);
 assert.ok(22 > visualLimit('1.5.208','1.5.210','shelf.png',844,390));
 assert.ok(0.7 > visualLimit('1.5.208','1.5.209','canvas.png',844,390));
